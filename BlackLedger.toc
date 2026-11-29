@@ -1,0 +1,36 @@
+## Interface: 16001, 16002
+## Title: |cffb0302fBlack Ledger|r
+## Notes: Your personal ledger of players to watch out for. Warns you in tooltips, groups, invites and whispers.
+## Version: 0.2.0
+## SavedVariables: BlackLedgerDB
+## IconTexture: Interface\Icons\INV_Misc_Bone_HumanSkull_01
+## AddonCompartmentFunc: BlackLedger_OnCompartmentClick
+## X-Category: Social
+
+Core/Init.lua
+Core/Names.lua
+Core/ListFormat.lua
+Core/DB.lua
+Core/Match.lua
+Core/Personal.lua
+Core/Import.lua
+Core/SuggestPost.lua
+Core/Evidence.lua
+Core/Sync.lua
+
+UI/Kit.lua
+UI/Card.lua
+
+Alerts/Tooltip.lua
+Alerts/Group.lua
+Alerts/Invite.lua
+Alerts/Chat.lua
+Alerts/Skull.lua
+
+UI/ImportExport.lua
+UI/FlagDialog.lua
+UI/SuggestDialog.lua
+UI/MainWindow.lua
+UI/Settings.lua
+UI/Minimap.lua
+UI/Menus.lua
