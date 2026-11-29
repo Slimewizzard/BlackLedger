@@ -12,6 +12,7 @@ It only reminds. It never blocks, kicks, declines invites or hides anything. Wha
 
 
 • Pop-up when they join your group or invite you
+
 <img width="485" height="157" alt="image" src="https://github.com/user-attachments/assets/3ac5d14f-2e55-4299-911a-a15e17d2572e" />
 
 • Their whispers get a small [Black Ledger] tag
