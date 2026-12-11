@@ -307,7 +307,7 @@ local SECTIONS = {
             end },
             { "Clear", 70, function() ns.Sync.SetCurator(nil) end },
         })
-        c:Note("first name and surname, e.g. Isharith Nightwalker", 8)
+        c:Note("first name and surname, e.g. Ada Lantern", 8)
         c:Buttons({ { "Ask my curator now", 150, function()
             local ok, err = ns.Sync.AskCurator()
             if not ok then ns.Print(err) end

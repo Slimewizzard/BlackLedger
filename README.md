@@ -63,7 +63,7 @@ The master list lives here: https://github.com/Slimewizzard/BlackLedger-MasterLi
 
 You can pick **one** player in your guild as your curator, usually whoever keeps the master list. When your curator has a newer list, Black Ledger fetches it from them in game and asks:
 
-> Your curator **Isharith Nightwalker** has a new master list: v7, +2 new, -1 removed. Import it?
+> Your curator **Ada Lantern** has a new master list: v7, +2 new, -1 removed. Import it?
 > **Import** / **Review** / **Not now**
 
 **Review** opens Import / Export with the changes listed first. Nothing is ever imported without your click.
