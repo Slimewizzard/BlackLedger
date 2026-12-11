@@ -36,7 +36,7 @@ function ns.Slash.add(rest)
 
     local entry, err
     if parts >= 5 then
-        entry, err = LF.ParseLine(rest)
+        entry, err = LF.ParseLine(rest, parts == 5 and 1 or 2)
     elseif parts == 3 then
         local name, sev, cat, reason = rest:match("^(.-);(.-);(.-);(.*)$")
         local first, surname = Names.Normalize(name)

@@ -27,6 +27,27 @@ local function Trim(s)
     return Names.Trim(s or "") or ""
 end
 
+-- The date typed at the start of "When / where" ("2026-12-01, Loch Modan"),
+-- or nil. Future dates are refused so a typo can't date an entry ahead.
+function SP.DateFrom(where, today)
+    local y, m, d = Trim(where):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)")
+    if not y then return nil end
+    m, d = tonumber(m), tonumber(d)
+    if m < 1 or m > 12 or d < 1 or d > 31 then return nil end
+    local date = ("%s-%02d-%02d"):format(y, m, d)
+    if today and date > today then return nil end
+    return date
+end
+
+-- The place in "When / where", after any leading date and time.
+function SP.LocationFrom(where)
+    local s = Trim(where)
+    s = s:gsub("^%d%d%d%d%-%d%d%-%d%d", "", 1)
+    s = s:gsub("^%s*%d%d?:%d%d", "", 1)
+    s = s:gsub("^[%s,]+", "")
+    return s ~= "" and s or nil
+end
+
 -- Keeps pasted text from breaking the post or pinging the whole server.
 function SP.Safe(s)
     s = tostring(s or "")

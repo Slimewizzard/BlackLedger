@@ -1,15 +1,20 @@
 -- The plain-text list format shared by the master list (GitHub) and personal
 -- exports. Plain Lua, no WoW API, tested outside the game.
 --
---   #BLACKLEDGER-MASTER v12 2026-11-27
+--   #BLACKLEDGER-MASTER2 v12 2026-11-27
 --   # comment
---   First Surname ; severity ; category ; added by ; date ; reason
+--   First Surname ; severity ; category ; added by ; date ; location ; reason
 --
---   #BLACKLEDGER-PERSONAL 2026-11-27 Slime Wizzard
+--   #BLACKLEDGER-PERSONAL2 2026-11-27 Slime Wizzard
 --   ...same entry lines...
 --
 -- Fields are separated by ";". The reason is last and may itself contain ";".
--- Blank lines, "#" comments and Discord code fences (```) are ignored.
+-- The location may be empty. Blank lines, "#" comments and Discord code
+-- fences (```) are ignored.
+--
+-- Format 1 (headers without the "2") has no location field and still imports.
+-- The number sits right after the keyword so that older addons reject a
+-- format 2 list instead of reading its location as part of the reason.
 
 local _, ns = ...
 ns = ns or {}
@@ -21,6 +26,8 @@ ns.ListFormat = LF
 LF.SEVERITIES = { "watch", "avoid" }
 LF.CATEGORIES = { "scam", "grief", "ninja", "toxic", "other" }
 LF.MAX_REASON = 120
+LF.MAX_LOCATION = 60
+LF.FORMAT = 2
 
 local function Set(list)
     local s = {}
@@ -79,11 +86,16 @@ function LF.ValidateEntry(e)
     if #reason > LF.MAX_REASON then
         return nil, "reason longer than " .. LF.MAX_REASON .. " characters"
     end
+    local location = Clean(e.location)
+    if #location > LF.MAX_LOCATION then
+        return nil, "location longer than " .. LF.MAX_LOCATION .. " characters"
+    end
 
     return {
         first = Clean(first), surname = Clean(surname),
         severity = severity, category = category,
         addedBy = addedBy, date = date, reason = reason,
+        location = location ~= "" and location or nil,
     }
 end
 
@@ -91,39 +103,46 @@ function LF.Key(e)
     return Names.Key(e.first, e.surname)
 end
 
--- Splits "a ; b ; c ; d ; e ; reason; with; semicolons" into 6 fields.
-local function SplitLine(line)
+-- Splits "a ; b ; ... ; reason; with; semicolons" into n fields.
+local function SplitLine(line, n)
     local fields = {}
     local pos = 1
-    for _ = 1, 5 do
+    for _ = 1, n - 1 do
         local s = line:find(";", pos, true)
         if not s then return nil end
         fields[#fields + 1] = line:sub(pos, s - 1)
         pos = s + 1
     end
-    fields[6] = line:sub(pos)
+    fields[n] = line:sub(pos)
     return fields
 end
 
-function LF.ParseLine(line)
-    local f = SplitLine(line)
-    if not f then return nil, "expected 6 fields: name ; severity ; category ; added by ; date ; reason" end
+-- format: 1 (no location) or 2 (default).
+function LF.ParseLine(line, format)
+    local withLocation = (format or LF.FORMAT) >= 2
+    local f = SplitLine(line, withLocation and 7 or 6)
+    if not f then
+        return nil, withLocation
+            and "expected 7 fields: name ; severity ; category ; added by ; date ; location ; reason"
+            or "expected 6 fields: name ; severity ; category ; added by ; date ; reason"
+    end
     local first, surname = Names.Normalize(f[1])
     return LF.ValidateEntry({
         first = first, surname = surname,
-        severity = f[2], category = f[3], addedBy = f[4], date = f[5], reason = f[6],
+        severity = f[2], category = f[3], addedBy = f[4], date = f[5],
+        location = withLocation and f[6] or nil, reason = f[withLocation and 7 or 6],
     })
 end
 
 function LF.FormatLine(e)
     return table.concat({
-        Names.Join(e.first, e.surname), e.severity, e.category, e.addedBy, e.date, e.reason,
+        Names.Join(e.first, e.surname), e.severity, e.category, e.addedBy, e.date, e.location or "", e.reason,
     }, " ; ")
 end
 
 -- Parses a whole pasted list.
 -- Returns result or nil, error. result = {
---   kind = "MASTER" | "PERSONAL",
+--   kind = "MASTER" | "PERSONAL", format = 1 | 2,
 --   version = n (master), date = "YYYY-MM-DD", exporter = "..." (personal),
 --   entries = { [key] = entry }, count = n,
 --   rejected = { { line = n, text = "...", reason = "..." } },
@@ -143,17 +162,22 @@ function LF.Parse(text, fromEditBox)
         if line == "" or line:find("^```") then
             -- skip
         elseif not result.kind then
-            local kind, rest = line:match("^#BLACKLEDGER%-(%u+)%s*(.-)$")
+            local kind, fmt, rest = line:match("^#BLACKLEDGER%-(%u+)(%d*)%s*(.-)$")
+            local format = tonumber(fmt) or 1
+            if kind and format > LF.FORMAT then
+                return nil, "line " .. n .. ": this list uses format " .. format .. ". Update Black Ledger to read it."
+            end
+            result.format = format
             if kind == "MASTER" then
                 local v, d = rest:match("^v(%d+)%s+(%S+)")
                 if not v or not IsDate(d) then
-                    return nil, "line " .. n .. ": master header must be '#BLACKLEDGER-MASTER v<number> YYYY-MM-DD'"
+                    return nil, "line " .. n .. ": master header must be '#BLACKLEDGER-MASTER2 v<number> YYYY-MM-DD'"
                 end
                 result.kind, result.version, result.date = kind, tonumber(v), d
             elseif kind == "PERSONAL" then
                 local d, who = rest:match("^(%S+)%s*(.-)$")
                 if not IsDate(d) then
-                    return nil, "line " .. n .. ": personal header must be '#BLACKLEDGER-PERSONAL YYYY-MM-DD <name>'"
+                    return nil, "line " .. n .. ": personal header must be '#BLACKLEDGER-PERSONAL2 YYYY-MM-DD <name>'"
                 end
                 result.kind, result.date, result.exporter = kind, d, who ~= "" and who or nil
             elseif line:sub(1, 1) == "#" then
@@ -164,7 +188,7 @@ function LF.Parse(text, fromEditBox)
         elseif line:sub(1, 1) == "#" then
             -- comment
         else
-            local entry, err = LF.ParseLine(line)
+            local entry, err = LF.ParseLine(line, result.format)
             if entry then
                 local key = LF.Key(entry)
                 if seenAt[key] then
@@ -199,18 +223,18 @@ LF.SortedKeys = SortedKeys
 function LF.Serialize(header, entries)
     local out = {}
     if header.kind == "MASTER" then
-        out[1] = ("#BLACKLEDGER-MASTER v%d %s"):format(header.version, header.date)
+        out[1] = ("#BLACKLEDGER-MASTER%d v%d %s"):format(LF.FORMAT, header.version, header.date)
     else
-        out[1] = ("#BLACKLEDGER-PERSONAL %s %s"):format(header.date, header.exporter or ""):gsub("%s+$", "")
+        out[1] = ("#BLACKLEDGER-PERSONAL%d %s %s"):format(LF.FORMAT, header.date, header.exporter or ""):gsub("%s+$", "")
     end
-    out[#out + 1] = "# Name ; severity ; category ; added by ; date ; reason"
+    out[#out + 1] = "# Name ; severity ; category ; added by ; date ; location ; reason"
     for _, key in ipairs(SortedKeys(entries)) do
         out[#out + 1] = LF.FormatLine(entries[key])
     end
     return table.concat(out, "\n") .. "\n"
 end
 
-local FIELDS = { "first", "surname", "severity", "category", "addedBy", "date", "reason" }
+local FIELDS = { "first", "surname", "severity", "category", "addedBy", "date", "location", "reason" }
 
 function LF.SameEntry(a, b)
     for _, f in ipairs(FIELDS) do

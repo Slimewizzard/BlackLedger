@@ -176,6 +176,12 @@ function Kit.Choice(parent, width, options, onChange)
     return b
 end
 
+-- "Zone - Subzone" where you stand.
+function Kit.Zone()
+    local zone, sub = GetRealZoneText() or "", GetSubZoneText() or ""
+    return (sub ~= "" and sub ~= zone) and (zone .. " - " .. sub) or zone
+end
+
 function Kit.SeverityOptions(withAll)
     local o = {}
     if withAll then o[#o + 1] = { value = "all", text = "All severities" } end
@@ -239,6 +245,50 @@ function Kit.ShowCopy(title, text, hint)
     copy:Show()
     copy.edit:SetFocus()
     copy.edit:HighlightText()
+end
+
+--------------------------------------------------------------------------
+-- Links: the game can't open a browser, so a URL is shown selected for Ctrl+C.
+--------------------------------------------------------------------------
+
+-- A one-line box that always holds url (typing puts it back).
+function Kit.LinkInput(parent, width, url)
+    local e = Kit.Input(parent, width, 0)
+    e.url = url
+    e:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then
+            self:SetText(self.url)
+            self:HighlightText()
+        end
+    end)
+    e:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    function e:ShowUrl(newUrl)
+        self.url = newUrl or self.url
+        self:SetText(self.url)
+        self:SetCursorPosition(0)
+        self:SetFocus()
+        self:HighlightText()
+    end
+    return e
+end
+
+local link
+function Kit.ShowLink(title, url, text)
+    if not link then
+        link = Kit.Window("BlackLedgerLinkFrame", 520, 170, "")
+        link.url = Kit.LinkInput(link, 466, url)
+        link.url:SetPoint("TOPLEFT", 28, -52)
+        link.text = Kit.Label(link, "", "GameFontHighlight")
+        link.text:SetPoint("TOPLEFT", 24, -84)
+        link.text:SetWidth(472)
+        link.text:SetWordWrap(true)
+        local done = Kit.Button(link, "Close", 90, function() link:Hide() end)
+        done:SetPoint("BOTTOMRIGHT", -22, 20)
+    end
+    link.title:SetText(title)
+    link.text:SetText(text or "Press |cffffffffCtrl+C|r to copy the link, then open it in your browser.")
+    link:Show()
+    link.url:ShowUrl(url)
 end
 
 --------------------------------------------------------------------------

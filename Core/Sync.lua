@@ -108,10 +108,9 @@ local function Notify(info, sender)
     if notified[info.version] then return end
     notified[info.version] = true
     local mine = ns.db.master.version or 0
-    ns.Print("|cffffd100Master list v%d%s is out|r (you have %s), reported by %s.",
+    ns.Print("|cffffd100Master list v%d%s is out|r (you have %s), reported by %s. %s",
         info.version, info.date and (" (" .. info.date .. ")") or "",
-        mine > 0 and ("v" .. mine) or "none", sender or "someone")
-    ns.Print("Get it from %s and paste it into |cffffffff/blackledger import|r.", ns.LINKS.master)
+        mine > 0 and ("v" .. mine) or "none", sender or "someone", ns.LATEST_LINK)
 end
 
 local function SelfKey()

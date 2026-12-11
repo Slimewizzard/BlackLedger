@@ -5,6 +5,7 @@
 local _, ns = ...
 
 local Import = ns.Import
+local Kit = ns.Kit
 local LF = ns.ListFormat
 local Names = ns.Names
 
@@ -74,6 +75,21 @@ local function OnExport()
     SetPlan(nil)
     summary:SetText(("Your personal list (%s) is selected below. Press |cffffffffCtrl+C|r to copy it.")
         :format(ns.Plural(count, "player")))
+    editBox:SetFocus()
+    editBox:HighlightText()
+end
+
+local function OnExportMaster()
+    local m = ns.db.master
+    SetPlan(nil)
+    if m.version == 0 then
+        summary:SetText("|cffff5555No master list imported, so there is nothing to export.|r")
+        return
+    end
+    local version = m.version + 1
+    editBox:SetText(LF.EscapeEditBox(Import.ExportMaster(ns.db, version, ns.Today())))
+    summary:SetText(("The master list as |cffffffffv%d|r (%s, current format) is selected below. Press |cffffffffCtrl+C|r and replace the GitHub file with it.")
+        :format(version, ns.Plural(Import.Count(m.entries), "player")))
     editBox:SetFocus()
     editBox:HighlightText()
 end
@@ -184,6 +200,9 @@ local function Build()
     local export = Button(frame, "Export my list", 120, OnExport)
     export:SetPoint("RIGHT", clear, "LEFT", -6, 0)
 
+    local exportMaster = Button(frame, "Export master", 110, OnExportMaster)
+    exportMaster:SetPoint("RIGHT", export, "LEFT", -6, 0)
+
     replaceBox = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
     replaceBox:SetSize(24, 24)
     replaceBox:SetPoint("BOTTOMLEFT", checkButton, "TOPLEFT", -2, 6)
@@ -210,6 +229,66 @@ end
 function ns.Slash.import()
     UI.Show()
     editBox:SetFocus()
+end
+
+--------------------------------------------------------------------------
+-- Get the latest master list: the GitHub link ready to copy, then Import.
+--------------------------------------------------------------------------
+
+local latest
+
+local function LatestStatus()
+    local m = ns.db.master
+    local mine = m.version > 0
+        and ("You have |cffffffffv%d|r (%s)."):format(m.version, m.date or "?")
+        or "You don't have a master list yet."
+    local newest = m.newest
+    if newest and newest.version > m.version then
+        return ("|cffffd100v%d is out|r, reported by %s. %s"):format(newest.version, newest.from or "someone", mine)
+    end
+    return mine
+end
+
+local function BuildLatest()
+    latest = Kit.Window("BlackLedgerLatestFrame", 520, 260, "Get the latest master list")
+
+    latest.status = Kit.Label(latest, "", "GameFontHighlight")
+    latest.status:SetPoint("TOPLEFT", 24, -50)
+    latest.status:SetWidth(472)
+
+    latest.url = Kit.LinkInput(latest, 466, ns.LINKS.master)
+    latest.url:SetPoint("TOPLEFT", 28, -76)
+
+    local steps = Kit.Label(latest, table.concat({
+        "1. Press |cffffffffCtrl+C|r to copy the link, then open it in your browser.",
+        "2. On that page press |cffffffffCtrl+A|r and |cffffffffCtrl+C|r.",
+        "3. Press |cffffffffOpen Import|r, paste with |cffffffffCtrl+V|r, then Check and Import.",
+    }, "\n"), "GameFontHighlight")
+    steps:SetPoint("TOPLEFT", 24, -110)
+    steps:SetWidth(472)
+    steps:SetSpacing(4)
+
+    local open = Kit.Button(latest, "Open Import", 120, function()
+        latest:Hide()
+        ns.Slash.import()
+    end)
+    open:SetPoint("BOTTOMLEFT", 22, 20)
+    local close = Kit.Button(latest, "Close", 90, function() latest:Hide() end)
+    close:SetPoint("BOTTOMRIGHT", -22, 20)
+end
+
+function UI.ShowGetLatest()
+    if not latest then BuildLatest() end
+    latest.status:SetText(LatestStatus())
+    latest:Show()
+    latest.url:ShowUrl()
+end
+
+-- Post-hook so every client version reaches us, whatever it does with "addon:" links itself.
+if SetItemRef then
+    hooksecurefunc("SetItemRef", function(link)
+        if type(link) == "string" and link:find("^addon:BlackLedger:latest") then UI.ShowGetLatest() end
+    end)
 end
 
 function ns.Slash.export()

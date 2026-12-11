@@ -5,12 +5,15 @@ local addonName, ns = ...
 ns.name = addonName
 ns.version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version") or "dev"
 
--- Set these before releasing: shown in Settings > About and in the suggestion hint.
+-- Raw link so the browser shows plain text that pastes straight into Import.
 ns.LINKS = {
-    repo = "https://github.com/YOUR-NAME/blackledger",
-    master = "https://raw.githubusercontent.com/YOUR-NAME/blackledger/main/master/blackledger-master.txt",
-    channel = "#blackledger-suggestions",
+    repo = "https://github.com/Slimewizzard/BlackLedger",
+    master = "https://raw.githubusercontent.com/Slimewizzard/BlackLedger-MasterList/refs/heads/main/Dawnwatch-MasterList",
+    channel = "your guild's suggestion channel",
 }
+
+-- Chat can't open a browser, so the link opens the copy window instead (UI/ImportExport.lua).
+ns.LATEST_LINK = "|cff71d5ff|Haddon:BlackLedger:latest|h[Get the new list]|h|r"
 
 local PREFIX = "|cffb0302f[Black Ledger]|r "
 

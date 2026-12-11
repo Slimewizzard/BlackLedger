@@ -139,6 +139,10 @@ function Import.Describe(plan, db, opts)
         if #plan.onMaster > 0 then add(GREY .. #plan.onMaster .. " also on the master list.|r") end
     end
 
+    if (p.format or 1) < LF.FORMAT then
+        add(GREY .. "Old list format, without locations. It imports fine; exporting writes the new format.|r")
+    end
+
     if #p.rejected > 0 then
         add(RED .. #p.rejected .. " line(s) rejected:|r")
         for i, r in ipairs(p.rejected) do
@@ -152,4 +156,10 @@ end
 -- The personal list as text, ready to share or to send to the maintainer.
 function Import.ExportPersonal(db, date, exporter)
     return LF.Serialize({ kind = "PERSONAL", date = date, exporter = exporter }, db.personal)
+end
+
+-- For the curator: the imported master list in the current format, under a
+-- new version so everyone is told about it. Also how old-format lists migrate.
+function Import.ExportMaster(db, version, date)
+    return LF.Serialize({ kind = "MASTER", version = version, date = date }, db.master.entries)
 end

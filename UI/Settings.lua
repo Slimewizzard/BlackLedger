@@ -273,7 +273,7 @@ local SECTIONS = {
         c:Link("GitHub", ns.LINKS.repo)
         c:Link("Master list", ns.LINKS.master)
         c:Gap(4)
-        c:Note(("Suggestions go to |cffffffff%s|r on the guild Discord. Use \"Suggest for master…\" on a player in your list, or right-click a player."):format(ns.LINKS.channel))
+        c:Note(("Suggestions go to |cffffffff%s|r on Discord. Use \"Suggest for master…\" on a player in your list, or right-click a player."):format(ns.LINKS.channel))
         c:Note("Names on Forever are first name + surname. A flag always needs both, because first names alone are not unique.")
     end },
 }

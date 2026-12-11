@@ -60,8 +60,7 @@ local function RefreshChat()
 end
 
 local function WhereText()
-    local zone, sub = GetRealZoneText() or "", GetSubZoneText() or ""
-    local place = (sub ~= "" and sub ~= zone) and (zone .. " - " .. sub) or zone
+    local place = Kit.Zone()
     return date("%Y-%m-%d %H:%M") .. (place ~= "" and (", " .. place) or "")
 end
 
@@ -125,10 +124,16 @@ local function CreatePost()
     }
     local entry
     if mode == "add" then
+        local date = SP.DateFrom(s.where, ns.Today())
+        if not date and (Names.Trim(s.where) or ""):match("^%d%d%d%d%-") then
+            status:SetText("|cffff5555When / where: the date must be YYYY-MM-DD and not in the future.|r")
+            return
+        end
         local err
         entry, err = LF.ValidateEntry({
             first = first, surname = surname, severity = sevChoice:GetValue(), category = catChoice:GetValue(),
-            reason = reasonBox:GetText(), addedBy = reporter, date = ns.Today(),
+            reason = reasonBox:GetText(), addedBy = reporter, date = date or ns.Today(),
+            location = SP.LocationFrom(s.where),
         })
         if not entry then
             status:SetText("|cffff5555" .. err .. "|r")
@@ -289,7 +294,12 @@ function SuggestDialog.Open(opts)
     catChoice:SetValue(e and e.category or "other")
     reasonBox:SetText((mode == "add" and e and e.reason) or "")
     storyEdit:SetText("")
-    whereBox:SetText(WhereText())
+    -- An existing flag keeps its own date and place, not now and where you stand.
+    local where = WhereText()
+    if mode == "add" and e and LF.IsDate(e.date) and (e.date < ns.Today() or e.location) then
+        where = e.date .. (e.location and (", " .. e.location) or "")
+    end
+    whereBox:SetText(where)
     witnessBox:SetText("")
     proofBox:SetText(RecentSnaps())
     personalCheck:SetChecked(true)

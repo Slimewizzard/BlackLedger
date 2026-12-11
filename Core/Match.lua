@@ -95,7 +95,7 @@ function ns.Slash.status()
     end
     local newest = db.master.newest
     if newest and newest.version > db.master.version then
-        ns.Print("|cffffd100master v%d is out|r (reported by %s) — get it from %s", newest.version, newest.from or "someone", ns.LINKS.master)
+        ns.Print("|cffffd100master v%d is out|r (reported by %s). %s", newest.version, newest.from or "someone", ns.LATEST_LINK)
     end
     ns.Print("personal: %s", ns.Plural(pc, "player"))
 end

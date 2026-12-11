@@ -27,7 +27,7 @@ local HEADERS = {
 local STATUS_COLOR = { pending = "ffd100", accepted = "55dd55", rejected = "999999" }
 
 local f, scroll, rowButtons, headerLabels, emptyText, countText, statusLine
-local searchBox, sevFilter, catFilter, tabs, detail
+local searchBox, sevFilter, catFilter, tabs, detail, latestButton
 local tab = "personal"
 local data = {}
 local selected = {}
@@ -126,7 +126,8 @@ local function UpdateDetail()
     end
 
     local onOther = tab == "master" and ns.db.personal[d.key] or (tab == "personal" and ns.db.master.entries[d.key])
-    detail.meta:SetText(("%s · added by %s · %s%s"):format(e.category, e.addedBy, e.date,
+    detail.meta:SetText(("%s · added by %s · %s%s%s"):format(e.category, e.addedBy, e.date,
+        e.location and (" · " .. e.location) or "",
         onOther and (tab == "master" and " · |cff99ccffalso on your personal list|r" or " · |cff99ccffalso on the master list|r") or ""))
     detail.reason:SetText(e.reason)
 
@@ -157,7 +158,7 @@ end
 --------------------------------------------------------------------------
 
 local EMPTY = {
-    master = "No master list yet.\nOpen |cffffffffImport / Export|r and paste the list from GitHub (link in Settings > About).",
+    master = "No master list yet.\nPress |cffffffffGet latest list…|r below to fetch it from GitHub.",
     personal = "Nobody flagged yet.\nRight-click a player and choose |cffffffffFlag with Black Ledger|r, or use |cffffffffFlag player…|r above.",
     suggestions = "No suggestions yet.\nSelect someone on your personal list and press |cffffffffSuggest for master…|r.",
 }
@@ -204,6 +205,10 @@ function MainWindow.Refresh()
     for key, b in pairs(tabs) do
         if key == tab then b:LockHighlight() else b:UnlockHighlight() end
     end
+    local master = ns.db.master
+    local newer = master.newest and master.newest.version > master.version and master.newest.version
+    latestButton:SetText(newer and ("Get v%d…"):format(newer) or "Get latest list…")
+    latestButton:SetShown(tab == "master")
     BuildData()
     UpdateRows()
     UpdateDetail()
@@ -335,8 +340,17 @@ local function Build()
         detail.buttons[i] = b
     end
 
+    local addonPage = Kit.Button(f, "Addon on GitHub…", 130, function()
+        Kit.ShowLink("Black Ledger on GitHub", ns.LINKS.repo,
+            "Press |cffffffffCtrl+C|r to copy the link, then open it in your browser. New versions and the full guide are there.")
+    end)
+    addonPage:SetPoint("BOTTOMLEFT", 22, 18)
+
     local help = Kit.Label(f, "Double-click a row for its first action.  /blackledger help lists the commands.", "GameFontDisableSmall")
-    help:SetPoint("BOTTOMLEFT", 24, 22)
+    help:SetPoint("LEFT", addonPage, "RIGHT", 10, 0)
+
+    latestButton = Kit.Button(f, "Get latest list…", 140, function() ns.ImportUI.ShowGetLatest() end)
+    latestButton:SetPoint("BOTTOMRIGHT", -22, 18)
 
     f:SetScript("OnShow", MainWindow.Refresh)
 end

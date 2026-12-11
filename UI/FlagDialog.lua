@@ -14,15 +14,17 @@ local Names = ns.Names
 local FlagDialog = {}
 ns.FlagDialog = FlagDialog
 
-local f, firstBox, surnameBox, sevChoice, catChoice, reasonBox, status, editingKey
+local f, firstBox, surnameBox, sevChoice, catChoice, reasonBox, whereBox, status, editingKey, editingEntry
 
 local function Save(thenSuggest)
     local first, surname = Names.Normalize(firstBox:GetText(), surnameBox:GetText())
+    -- An edit is still the same incident: keep its date and author.
     local key, e, replaced = ns.Personal.Set({
         first = first, surname = surname,
         severity = sevChoice:GetValue(), category = catChoice:GetValue(),
-        reason = reasonBox:GetText(),
-        addedBy = Names.Join(Names.Self()) or "?", date = ns.Today(),
+        reason = reasonBox:GetText(), location = whereBox:GetText(),
+        addedBy = editingEntry and editingEntry.addedBy or Names.Join(Names.Self()) or "?",
+        date = editingEntry and editingEntry.date or ns.Today(),
     })
     if not key then
         status:SetText("|cffff5555" .. tostring(e) .. "|r")
@@ -37,7 +39,7 @@ local function Save(thenSuggest)
 end
 
 local function Build()
-    f = Kit.Window("BlackLedgerFlagFrame", 440, 250, "Flag a player")
+    f = Kit.Window("BlackLedgerFlagFrame", 440, 286, "Flag a player")
 
     local y = -56
     local nameLabel = Kit.Label(f, "Player")
@@ -71,7 +73,18 @@ local function Build()
     end)
     reasonBox:SetScript("OnEnterPressed", function() Save(false) end)
 
-    Kit.TabChain({ firstBox, surnameBox, reasonBox })
+    y = y - 36
+    local whereLabel = Kit.Label(f, "Where")
+    whereLabel:SetPoint("TOPLEFT", 24, y - 3)
+    whereBox = Kit.Input(f, 220, LF.MAX_LOCATION)
+    whereBox:SetPoint("TOPLEFT", 112, y)
+    whereBox:SetScript("OnEnterPressed", function() Save(false) end)
+    local here = Kit.Button(f, "Here", 74, function() whereBox:SetText(Kit.Zone()) end)
+    here:SetPoint("LEFT", whereBox, "RIGHT", 6, 0)
+    local whereHint = Kit.Label(f, "optional, where it happened", "GameFontDisableSmall")
+    whereHint:SetPoint("TOPLEFT", whereBox, "BOTTOMLEFT", 0, -1)
+
+    Kit.TabChain({ firstBox, surnameBox, reasonBox, whereBox })
 
     status = Kit.Label(f, "", "GameFontHighlightSmall")
     status:SetPoint("TOPLEFT", 24, y - 34)
@@ -96,6 +109,11 @@ function FlagDialog.Open(opts)
     end
     local e = opts.entry or opts.from
     editingKey = opts.entry and LF.Key(opts.entry) or nil
+    editingEntry = opts.entry
+
+    -- Your target is next to you, so where you stand is a good guess.
+    local key = Names.Key(first, surname)
+    local nearby = key and UnitExists("target") and UnitIsPlayer("target") and Names.KeyFromUnit("target") == key
 
     f.title:SetText(editingKey and "Edit your flag" or "Flag a player")
     firstBox:SetText(first or (e and e.first) or "")
@@ -103,6 +121,7 @@ function FlagDialog.Open(opts)
     sevChoice:SetValue(e and e.severity or "watch")
     catChoice:SetValue(e and e.category or "other")
     reasonBox:SetText(e and e.reason or "")
+    whereBox:SetText((e and e.location) or (not editingKey and nearby and Kit.Zone()) or "")
     status:SetText(editingKey and "" or "|cff999999Saved to your personal list only. Use 'Save & suggest' to propose it for the master list.|r")
     f:Show()
 

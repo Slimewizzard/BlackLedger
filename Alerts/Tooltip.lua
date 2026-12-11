@@ -58,6 +58,7 @@ local function OnUnitTooltip(tooltip, data)
     tooltip:AddLine(Cut(e.reason, REASON_CHARS), 0.9, 0.9, 0.9, true)
     if ns.db.settings.tooltipDetails then
         tooltip:AddLine(("%s · added by %s, %s"):format(SourceText(m), e.addedBy, e.date), 0.6, 0.6, 0.6)
+        if e.location then tooltip:AddLine("Where: " .. Cut(e.location, REASON_CHARS), 0.6, 0.6, 0.6) end
     end
 end
 
