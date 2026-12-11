@@ -55,9 +55,25 @@ Besides your own list there is a shared **master list**, kept by the guild's cur
 2. Select the whole page and copy it (Ctrl+A, Ctrl+C).
 3. Press **Open Import**, paste (Ctrl+V), press **Check** to see what changes, then **Import**.
 
-**Staying up to date:** when someone in your guild or group has a newer master list than you, you get a message in chat. Click **[Get the new list]** in it and do the same steps. Only the version number is ever sent between players, never the list itself, so nobody can push a list into your addon.
+**Staying up to date:** when someone in your guild or group has a newer master list than you, you get a message in chat. Click **[Get the new list]** in it and do the same steps.
 
 The master list lives here: https://github.com/Slimewizzard/BlackLedger-MasterList
+
+### Your curator: updates without the browser
+
+You can pick **one** player in your guild as your curator, usually whoever keeps the master list. When your curator has a newer list, Black Ledger fetches it from them in game and asks:
+
+> Your curator **Isharith Nightwalker** has a new master list: v7, +2 new, -1 removed. Import it?
+> **Import** / **Review** / **Not now**
+
+**Review** opens Import / Export with the changes listed first. Nothing is ever imported without your click.
+
+To set your curator, right-click them and choose **Set as my curator**, or type their name in **Settings > Curator** (or `/blackledger curator First Surname`).
+
+Some ground rules keep this safe:
+- Lists only arrive over **guild** chat and only from **your own** curator. The game sets the sender, so nobody else can send you a list, and a list can't leave the guild.
+- Players never pass a list on. It only ever comes straight from the curator, so it works while your curator is online. The rest of the time, use **Get latest list…**
+- A curator's addon sends the list at most once every two minutes, however many people ask. Curators can switch sending off in **Settings > Curator**.
 
 ## Suggesting someone for the master list
 
@@ -88,6 +104,7 @@ To ask for someone to be removed from the master list, right-click them and choo
 | `/blackledger import` / `export` | open Import / Export |
 | `/blackledger settings` | open settings |
 | `/blackledger status` | which master list version you have |
+| `/blackledger curator [First Surname \| clear]` | show, set or clear your curator |
 | `/blackledger help` | all commands |
 
 ## Settings
@@ -96,10 +113,11 @@ To ask for someone to be removed from the master list, right-click them and choo
 - **Interface:** tooltip lines, minimap button, auto-skull.
 - **Recording:** which chat is remembered for suggestion proof. Forgotten on logout unless you choose to keep it for 24 hours. Public channels are off by default.
 - **Lists & data:** export, clear or delete your lists.
+- **Curator:** pick your curator, and as a curator, whether your addon sends your list to guild members.
 
 ## Privacy
 
-Everything Black Ledger keeps is stored on your own computer, in `WTF\Account\...\SavedVariables\BlackLedger.lua`. Your flags, suggestions and recorded chat are never sent anywhere. The only thing shared with your guild or group is which master list version you have.
+Everything Black Ledger keeps is stored on your own computer, in `WTF\Account\...\SavedVariables\BlackLedger.lua`. Your flags, suggestions and recorded chat are never sent anywhere. What is shared with your guild or group: which master list version you have, and, if guild members chose you as their curator, the master list you imported.
 
 ## For curators: the list format
 

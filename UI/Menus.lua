@@ -51,6 +51,27 @@ local function OnMenu(_, root, ctx)
         ns.SuggestDialog.Open({ mode = (m and m.master) and "remove" or "add", first = first, surname = surname,
             entry = m and (m.master or m.personal) })
     end)
+
+    local curatorKey, curatorName = ns.Sync.Curator()
+    local name = Names.Join(first, surname)
+    if key == curatorKey then
+        root:CreateButton("Stop using as my curator", function()
+            ns.Sync.SetCurator(nil)
+            ns.Print("%s is no longer your curator.", name)
+        end)
+    elseif ns.Sync.InGuild(key) then
+        root:CreateButton("Set as my curator…", function()
+            local function Set()
+                ns.Sync.SetCurator(name)
+                ns.Print("%s is now your curator. Their new master lists will be offered to you.", name)
+            end
+            if curatorName then
+                Kit.Confirm(("Replace your curator %s with %s?"):format(curatorName, name), Set)
+            else
+                Set()
+            end
+        end)
+    end
 end
 
 if Menu and Menu.ModifyMenu then

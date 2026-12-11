@@ -113,6 +113,20 @@ local function Column(pane)
         self.y = self.y - 32
     end
 
+    -- buttons = { { "Text", width, function(editBox) end }, ... }
+    function c:InputRow(width, maxLetters, buttons)
+        local e = Kit.Input(pane, width, maxLetters)
+        e:SetPoint("TOPLEFT", 8, self.y)
+        local prev = e
+        for _, spec in ipairs(buttons) do
+            local b = Kit.Button(pane, spec[1], spec[2], function() spec[3](e) end)
+            b:SetPoint("LEFT", prev, "RIGHT", 6, 0)
+            prev = b
+        end
+        self.y = self.y - 30
+        return e
+    end
+
     function c:Link(label, url)
         local l = Kit.Label(pane, label, "GameFontHighlight")
         l:SetPoint("TOPLEFT", 4, self.y - 4)
@@ -236,7 +250,7 @@ local SECTIONS = {
         c:Header("New versions")
         local syncGet, syncSet = S("syncVersion")
         c:Check("Tell my guild and group which master version I have, and tell me when a newer one is out", syncGet, syncSet,
-            "Only the version number is sent, never the list or your own flags. The list itself always comes from GitHub.")
+            "Only the version number is sent, never your own flags. Lists come from GitHub, or from your curator (see Curator). Needed for the curator to work.")
         c:Header("Delete")
         c:Buttons({
             { "Clear master list", 130, function()
@@ -262,7 +276,42 @@ local SECTIONS = {
             end },
         })
         c:Gap(6)
-        c:Note("Everything Black Ledger keeps is stored only on this computer, in WTF\\Account\\...\\SavedVariables\\BlackLedger.lua. Your flags, suggestions and recorded chat are never sent anywhere. The only thing shared is your master list version number (see New versions), and the master list comes only from what you paste in.")
+        c:Note("Everything Black Ledger keeps is stored only on this computer, in WTF\\Account\\...\\SavedVariables\\BlackLedger.lua. Your flags, suggestions and recorded chat are never sent anywhere. What is shared: your master list version number (see New versions), and your imported master list if guild members chose you as their curator.")
+    end },
+
+    { key = "curator", label = "Curator", build = function(c)
+        c:Header("Your curator")
+        c:Note("Your curator is the one player whose master lists you accept in game. When they have a newer list, Black Ledger fetches it and asks whether to import it. Nothing is imported without your click.")
+        c:Note("Lists only arrive over guild chat, so your curator must be in your guild. Nobody else can send you a list, and you never pass one on.")
+        c:Info(function()
+            local key, name = ns.Sync.Curator()
+            if not name then
+                return "No curator set. Type their name below, or right-click them in game and choose |cffffffffSet as my curator|r."
+            end
+            local inGuild = ns.Sync.InGuild(key)
+            local where = inGuild == true and "|cff55dd55in your guild|r"
+                or inGuild == false and "|cffff5555not in your guild: their lists won't reach you|r"
+                or "|cff999999guild roster not loaded yet|r"
+            return ("Your curator: |cffffffff%s|r (%s)"):format(name, where)
+        end)
+        c.y = c.y + 40
+        c:InputRow(200, 60, {
+            { "Set", 70, function(e)
+                local name, err = ns.Sync.SetCurator(e:GetText())
+                if name then
+                    e:SetText("")
+                    e:ClearFocus()
+                else
+                    ns.Print("|cffff5555%s|r", err)
+                end
+            end },
+            { "Clear", 70, function() ns.Sync.SetCurator(nil) end },
+        })
+        c:Note("first name and surname, e.g. Isharith Nightwalker", 8)
+
+        c:Header("Being a curator")
+        c:Check("Send my master list to guild members who chose me as their curator", S("shareMaster"),
+            "Only when they ask, at most once every two minutes, and only over guild chat. It is the master list you imported, never your own flags.")
     end },
 
     { key = "about", label = "About", build = function(c)
@@ -332,6 +381,8 @@ function ns.Slash.settings(rest)
 end
 
 ns.Listen("LISTS_CHANGED", SettingsUI.Refresh)
+ns.Listen("CURATOR_CHANGED", SettingsUI.Refresh)
+ns.On("GUILD_ROSTER_UPDATE", function() SettingsUI.Refresh() end)
 
 -- Blizzard Settings > AddOns: a small page that opens this window.
 ns.On("PLAYER_LOGIN", function()

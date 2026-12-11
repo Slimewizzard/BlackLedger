@@ -53,16 +53,20 @@ local function OnCheck()
     SetPlan(Import.Plan(editBox:GetText(), ns.db, true))
 end
 
-local function OnImport()
-    if not plan or plan.error then return end
-    local kind = plan.kind
-    local msg = Import.Apply(plan, ns.db, { replace = ReplaceChecked(), now = time() })
+local function ApplyPlan(p)
+    local msg = Import.Apply(p, ns.db, { replace = ReplaceChecked(), now = time() })
     ns.Match.Rebuild()
     ns.Print(msg)
-    if kind == "MASTER" then
+    if p.kind == "MASTER" then
         ns.Fire("MASTER_IMPORTED")
         ns.Fire("SUGGESTIONS_CHANGED")
     end
+    return msg
+end
+
+local function OnImport()
+    if not plan or plan.error then return end
+    local msg = ApplyPlan(plan)
     SetPlan(nil)
     summary:SetText("|cff55dd55" .. msg .. "|r")
     RefreshStatus()
@@ -283,6 +287,53 @@ function UI.ShowGetLatest()
     latest:Show()
     latest.url:ShowUrl()
 end
+
+--------------------------------------------------------------------------
+-- A list from your curator (Core/Sync.lua): ask before importing.
+--------------------------------------------------------------------------
+
+-- Plans again at click time: the lists may have changed while the popup was open.
+local function CuratorPlan(text)
+    local p = Import.Plan(text, ns.db, false)
+    if p.error or p.kind ~= "MASTER" or p.parsed.version <= (ns.db.master.version or 0) then return nil end
+    return p
+end
+
+StaticPopupDialogs.BLACKLEDGER_CURATOR_LIST = {
+    text = "%s",
+    button1 = "Import",
+    button2 = "Not now",
+    button3 = "Review",
+    OnAccept = function(_, data)
+        local p = data and CuratorPlan(data.text)
+        if p then ApplyPlan(p) end
+    end,
+    OnAlt = function(_, data)
+        if not data then return end
+        UI.Show()
+        editBox:SetText(LF.EscapeEditBox(data.text))
+        OnCheck()
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+ns.Listen("CURATOR_LIST", function(text, sender, version)
+    local p = CuratorPlan(text)
+    if not p or p.parsed.version ~= version then
+        ns.Print("|cffff5555Your curator %s sent a master list Black Ledger couldn't use.|r %s", sender, ns.LATEST_LINK)
+        return
+    end
+    local d = p.diff
+    local changes = (#d.added + #d.removed + #d.changed == 0) and "no changes to the players on it"
+        or ("+%d new, -%d removed, %d changed"):format(#d.added, #d.removed, #d.changed)
+    local message = ("|cffb0302fBlack Ledger|r\n\nYour curator |cffffffff%s|r has a new master list:\n|cffffffffv%d|r (%s), %s.\n\nImport it?")
+        :format(sender, p.parsed.version, p.parsed.date, changes)
+    local popup = StaticPopup_Show("BLACKLEDGER_CURATOR_LIST", message)
+    if popup then popup.data = { text = text } end
+end)
 
 -- Post-hook so every client version reaches us, whatever it does with "addon:" links itself.
 if SetItemRef then

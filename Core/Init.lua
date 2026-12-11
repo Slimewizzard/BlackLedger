@@ -80,6 +80,7 @@ local HELP = {
     "/blackledger import | export - Import / Export window",
     "/blackledger settings - open settings",
     "/blackledger status - list versions and counts",
+    "/blackledger curator [First Surname | clear] - show or set your curator",
     "/blackledger debug - toggle debug output",
 }
 

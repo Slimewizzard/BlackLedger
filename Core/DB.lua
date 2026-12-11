@@ -29,6 +29,8 @@ local DEFAULT_SETTINGS = {
     },
     -- Lists & data
     syncVersion = true,
+    shareMaster = true,
+    -- curator = "First Surname" (unset by default; see Core/Sync.lua)
     debug = false,
 }
 
