@@ -308,6 +308,11 @@ local SECTIONS = {
             { "Clear", 70, function() ns.Sync.SetCurator(nil) end },
         })
         c:Note("first name and surname, e.g. Isharith Nightwalker", 8)
+        c:Buttons({ { "Ask my curator now", 150, function()
+            local ok, err = ns.Sync.AskCurator()
+            if not ok then ns.Print(err) end
+        end } })
+        c:Note("Setting a curator asks them right away. Use this to ask again, for example after you pressed Not now.", 4)
 
         c:Header("Being a curator")
         c:Check("Send my master list to guild members who chose me as their curator", S("shareMaster"),

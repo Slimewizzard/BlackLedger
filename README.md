@@ -68,7 +68,7 @@ You can pick **one** player in your guild as your curator, usually whoever keeps
 
 **Review** opens Import / Export with the changes listed first. Nothing is ever imported without your click.
 
-To set your curator, right-click them and choose **Set as my curator**, or type their name in **Settings > Curator** (or `/blackledger curator First Surname`).
+To set your curator, right-click them and choose **Set as my curator**, or type their name in **Settings > Curator** (or `/blackledger curator First Surname`). Setting a curator asks them for their list right away. To ask again later, press **Ask curator** on the Master list tab.
 
 Some ground rules keep this safe:
 - Lists only arrive over **guild** chat and only from **your own** curator. The game sets the sender, so nobody else can send you a list, and a list can't leave the guild.

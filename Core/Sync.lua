@@ -109,7 +109,7 @@ local LF = ns.ListFormat
 local lastSent, heard, notified = {}, {}, {}
 local registered = false
 local requested, seen, received, sentAt = {}, {}, {}, {}
-local incoming
+local incoming, lastPartAt, askedAt, toldUpToDate
 
 local function Enabled()
     return ns.db and ns.db.settings.syncVersion
@@ -161,10 +161,12 @@ local function SendPaced(channel, msgs)
     local i, failures = 1, 0
     local function Step()
         if i > #msgs then return end
-        if Sent(C_ChatInfo.SendAddonMessage(Sync.PREFIX, msgs[i], channel)) then
+        local result = C_ChatInfo.SendAddonMessage(Sync.PREFIX, msgs[i], channel)
+        if Sent(result) then
             i, failures = i + 1, 0
             C_Timer.After(0.3, Step)
         else
+            ns.Debug("message %d/%d refused (%s), retrying", i, #msgs, tostring(result))
             failures = failures + 1
             if failures > 10 then
                 ns.Debug("gave up sending the master list on %s", channel)
@@ -199,7 +201,36 @@ function Sync.SetCurator(name)
     if key == SelfKey() then return nil, "you can't be your own curator" end
     ns.db.settings.curator = Names.Join(first, surname)
     ns.Fire("CURATOR_CHANGED")
+    -- Otherwise nothing happens until their next announcement.
+    C_Timer.After(1, function()
+        local ok, err = Sync.AskCurator()
+        if not ok then ns.Print(err) end
+    end)
     return ns.db.settings.curator
+end
+
+-- Asks your curator for their list now. Version 0 means "whatever you have";
+-- their addon still sends at most once per RESEND_WAIT.
+-- Returns the curator's name, or nil, a reason to show.
+function Sync.AskCurator()
+    local key, name = Sync.Curator()
+    if not key then return nil, "No curator set." end
+    if not Enabled() or not registered then
+        return nil, "Turn on version sharing first (Settings > Lists & data > New versions)."
+    end
+    if not IsInGuild() or Sync.InGuild(key) == false then return nil, name .. " is not in your guild." end
+    local now = GetTime()
+    if askedAt and now - askedAt < 10 then return nil, "Already asked, give it a moment." end
+    askedAt, toldUpToDate = now, false
+    wipe(received) -- a list you said "Not now" to can be offered again
+    C_ChatInfo.SendAddonMessage(Sync.PREFIX, Sync.EncodeRequest(0, key), "GUILD")
+    ns.Print("Asked your curator %s for their master list…", name)
+    C_Timer.After(Sync.REQUEST_WAIT, function()
+        if not lastPartAt or lastPartAt < now then
+            ns.Print("No answer from %s. They may be offline or on an older Black Ledger, or they sent their list in the last two minutes (try again later).", name)
+        end
+    end)
+    return name
 end
 
 -- true / false, or nil while the guild roster hasn't loaded.
@@ -280,11 +311,24 @@ local function OnVersion(info, channel, senderKey, senderName)
 end
 
 local function OnChunk(msg, channel, senderKey, senderName)
-    if channel ~= "GUILD" or not senderKey or senderKey ~= Sync.Curator() then return end
+    if channel ~= "GUILD" then return ns.Debug("list part ignored: came on %s, not GUILD", tostring(channel)) end
+    local curatorKey = Sync.Curator()
+    if not senderKey or senderKey ~= curatorKey then
+        return ns.Debug("list part ignored: sender %s (key %s) is not your curator (%s)",
+            tostring(senderName), tostring(senderKey), tostring(curatorKey))
+    end
+    lastPartAt = GetTime()
     local version, i, n, data = Sync.DecodeChunk(msg)
-    if not version or n < 1 or n > Sync.MAX_CHUNKS or i < 1 or i > n then return end
-    if version <= (ns.db.master.version or 0) or received[version] then return end
+    if not version or n < 1 or n > Sync.MAX_CHUNKS or i < 1 or i > n then return ns.Debug("list part ignored: malformed") end
+    if version <= (ns.db.master.version or 0) or received[version] then
+        if askedAt and not toldUpToDate and version <= (ns.db.master.version or 0) then
+            toldUpToDate = true
+            ns.Print("You already have your curator's latest master list (v%d).", version)
+        end
+        return ns.Debug("list part ignored: v%d is not newer than yours, or already offered", version)
+    end
     seen[version] = true
+    ns.Debug("list part %d/%d of v%d from %s", i, n, version, senderName)
 
     local now = GetTime()
     if not incoming or incoming.version ~= version or incoming.n ~= n or now - incoming.started > Sync.TRANSFER_WAIT then
@@ -341,6 +385,8 @@ local function OnAddonMessage(prefix, msg, channel, sender)
     local first, surname = Names.Normalize(senderName)
     if Names.Key(first, surname) == SelfKey() or (first and not surname and first == Names.Self()) then return end
     local senderKey = Names.Key(first, surname)
+    -- Raw sender shown so a name format surprise is visible in /blackledger debug.
+    ns.Debug("%s from '%s' on %s", msg:sub(1, 2), tostring(sender), tostring(channel))
     senderName = Names.Join(first, surname) or senderName
 
     local kind = msg:sub(1, 2)

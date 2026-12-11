@@ -27,7 +27,7 @@ local HEADERS = {
 local STATUS_COLOR = { pending = "ffd100", accepted = "55dd55", rejected = "999999" }
 
 local f, scroll, rowButtons, headerLabels, emptyText, countText, statusLine
-local searchBox, sevFilter, catFilter, tabs, detail, latestButton
+local searchBox, sevFilter, catFilter, tabs, detail, latestButton, askButton
 local tab = "personal"
 local data = {}
 local selected = {}
@@ -209,6 +209,7 @@ function MainWindow.Refresh()
     local newer = master.newest and master.newest.version > master.version and master.newest.version
     latestButton:SetText(newer and ("Get v%d…"):format(newer) or "Get latest list…")
     latestButton:SetShown(tab == "master")
+    askButton:SetShown(tab == "master" and ns.Sync.Curator() ~= nil)
     BuildData()
     UpdateRows()
     UpdateDetail()
@@ -346,11 +347,16 @@ local function Build()
     end)
     addonPage:SetPoint("BOTTOMLEFT", 22, 18)
 
-    local help = Kit.Label(f, "Double-click a row for its first action.  /blackledger help lists the commands.", "GameFontDisableSmall")
+    local help = Kit.Label(f, "Double-click a row for its first action.", "GameFontDisableSmall")
     help:SetPoint("LEFT", addonPage, "RIGHT", 10, 0)
 
     latestButton = Kit.Button(f, "Get latest list…", 140, function() ns.ImportUI.ShowGetLatest() end)
     latestButton:SetPoint("BOTTOMRIGHT", -22, 18)
+    askButton = Kit.Button(f, "Ask curator", 110, function()
+        local ok, err = ns.Sync.AskCurator()
+        if not ok then ns.Print(err) end
+    end)
+    askButton:SetPoint("RIGHT", latestButton, "LEFT", -6, 0)
 
     f:SetScript("OnShow", MainWindow.Refresh)
 end
@@ -389,6 +395,7 @@ end
 
 ns.Listen("LISTS_CHANGED", MainWindow.Refresh)
 ns.Listen("SUGGESTIONS_CHANGED", MainWindow.Refresh)
+ns.Listen("CURATOR_CHANGED", MainWindow.Refresh)
 
 function ns.Slash.open()
     MainWindow.Toggle()
